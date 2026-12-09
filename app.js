@@ -8,15 +8,17 @@
   // ============================================================ stars
 
   const starsEl = document.getElementById("stars");
-  for (let i = 0; i < 90; i++) {
-    const s = document.createElement("span");
-    s.className = "star";
-    s.style.left = `${rand(0, 100)}%`;
-    s.style.top = `${rand(0, 100)}%`;
-    s.style.setProperty("--dur", `${rand(2.2, 6)}s`);
-    s.style.animationDelay = `${rand(0, 6)}s`;
-    if (Math.random() < 0.15) s.style.transform = `scale(${rand(1.5, 2.2)})`;
-    starsEl.appendChild(s);
+  if (starsEl) {
+    for (let i = 0; i < 90; i++) {
+      const s = document.createElement("span");
+      s.className = "star";
+      s.style.left = `${rand(0, 100)}%`;
+      s.style.top = `${rand(0, 100)}%`;
+      s.style.setProperty("--dur", `${rand(2.2, 6)}s`);
+      s.style.animationDelay = `${rand(0, 6)}s`;
+      if (Math.random() < 0.15) s.style.transform = `scale(${rand(1.5, 2.2)})`;
+      starsEl.appendChild(s);
+    }
   }
 
   // ============================================================ fog banks
@@ -26,6 +28,7 @@
     [document.getElementById("fog-near"), 0.8, 4],
   ];
   fogLayers.forEach(([el, depth, count]) => {
+    if (!el) return;
     for (let i = 0; i < count; i++) {
       const f = document.createElement("div");
       f.className = "fog-bank";
@@ -45,6 +48,7 @@
   const EMBER_COLORS = ["#d8b96a", "#c9925a", "#e6d194", "#9c7a4a"];
 
   function spawnEmber() {
+    if (!embersEl) return;
     const e = document.createElement("span");
     e.className = "ember";
     const size = rand(2, 4);
