@@ -1,110 +1,80 @@
-/* flaxpage — clouds, tilt, sparkles, ambient sound */
+/* flaxpage — mist, embers, steel; music by The Stranglers */
 
 (() => {
   "use strict";
 
-  // ============================================================ clouds
-  // Realistic-ish clouds: groups of blurred ellipses run through an SVG
-  // fractal-noise displacement filter, so the edges get wispy and organic.
-  // Three parallax layers drift at different speeds and sizes.
-
   const rand = (min, max) => min + Math.random() * (max - min);
 
-  function cloudFilterDefs() {
-    return `
-      <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-        <defs>
-          <filter id="fluffA" x="-40%" y="-40%" width="180%" height="180%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="4" seed="3" result="n"/>
-            <feDisplacementMap in="SourceGraphic" in2="n" scale="52"/>
-            <feGaussianBlur stdDeviation="1.4"/>
-          </filter>
-          <filter id="fluffB" x="-40%" y="-40%" width="180%" height="180%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.041" numOctaves="3" seed="11" result="n"/>
-            <feDisplacementMap in="SourceGraphic" in2="n" scale="38"/>
-            <feGaussianBlur stdDeviation="1.1"/>
-          </filter>
-          <filter id="fluffC" x="-40%" y="-40%" width="180%" height="180%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" seed="29" result="n"/>
-            <feDisplacementMap in="SourceGraphic" in2="n" scale="26"/>
-            <feGaussianBlur stdDeviation="0.8"/>
-          </filter>
-        </defs>
-      </svg>`;
+  // ============================================================ stars
+
+  const starsEl = document.getElementById("stars");
+  for (let i = 0; i < 90; i++) {
+    const s = document.createElement("span");
+    s.className = "star";
+    s.style.left = `${rand(0, 100)}%`;
+    s.style.top = `${rand(0, 100)}%`;
+    s.style.setProperty("--dur", `${rand(2.2, 6)}s`);
+    s.style.animationDelay = `${rand(0, 6)}s`;
+    if (Math.random() < 0.15) s.style.transform = `scale(${rand(1.5, 2.2)})`;
+    starsEl.appendChild(s);
   }
 
-  // One cloud = a horizontal stack of puffy ellipses, flat-bottomed like
-  // real cumulus: bigger puffs at the bottom, smaller on top.
-  function makeCloudSVG(layerIndex) {
-    const filter = ["fluffC", "fluffB", "fluffA"][layerIndex];
-    const W = 420, H = 200;
-    const puffs = [];
-    const count = 7 + Math.floor(rand(0, 3));
-    const baseY = H * 0.72;
+  // ============================================================ fog banks
 
-    for (let i = 0; i < count; i++) {
-      const t = i / (count - 1);
-      const cx = W * (0.16 + 0.68 * t) + rand(-18, 18);
-      // envelope: tall in the middle, shorter at the ends
-      const envelope = Math.sin(Math.PI * (0.18 + 0.64 * t)) ** 0.8;
-      const ry = rand(26, 44) * envelope + 12;
-      const rx = ry * rand(1.15, 1.5);
-      const cy = baseY - ry * rand(0.35, 0.75);
-      puffs.push(
-        `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" fill="rgba(255,255,255,${rand(0.82, 0.97).toFixed(2)})"/>`
-      );
-    }
-    // flat shading: faint lavender shadow along the underside
-    puffs.push(
-      `<ellipse cx="${W / 2}" cy="${baseY + 6}" rx="${W * 0.34}" ry="${H * 0.1}" fill="rgba(205,190,235,0.28)"/>`
-    );
-
-    return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="overflow:visible">
-              <g filter="url(#${filter})">${puffs.join("")}</g>
-            </svg>`;
-  }
-
-  function spawnClouds(layerEl, depth, layerIndex) {
-    const count = [4, 5, 6][layerIndex];
-    for (let i = 0; i < count; i++) {
-      const el = document.createElement("div");
-      el.className = "cloud";
-      const scale = (depth === 1.0 ? rand(0.9, 1.35) : depth === 0.55 ? rand(0.55, 0.8) : rand(0.3, 0.5));
-      el.style.width = `${420 * scale}px`;
-      el.innerHTML = makeCloudSVG(layerIndex);
-      el.style.top = `${rand(2, 78)}%`;
-      el.style.opacity = depth === 1.0 ? rand(0.85, 1) : depth === 0.55 ? rand(0.6, 0.8) : rand(0.4, 0.6);
-      el.style.filter = `blur(${(1 - depth) * 4 + 1}px)`;
-      const duration = rand(70, 130) / depth;
-      el.style.animationDuration = `${duration}s`;
-      el.style.animationDelay = `${-rand(0, duration)}s`;   // negative = already mid-flight
-      el.style.transform = `translate3d(${rand(-30, 130)}vw, 0, 0)`;
-      layerEl.appendChild(el);
-    }
-  }
-
-  const defs = document.createElement("div");
-  defs.innerHTML = cloudFilterDefs();
-  document.body.prepend(defs);
-
-  const layers = [
-    [document.getElementById("clouds-far"), 0.25, 0],
-    [document.getElementById("clouds-mid"), 0.55, 1],
-    [document.getElementById("clouds-near"), 1.0, 2],
+  const fogLayers = [
+    [document.getElementById("fog-mid"), 0.55, 6],
+    [document.getElementById("fog-near"), 0.8, 4],
   ];
-  layers.forEach(([el, depth, i]) => spawnClouds(el, depth, i));
+  fogLayers.forEach(([el, depth, count]) => {
+    for (let i = 0; i < count; i++) {
+      const f = document.createElement("div");
+      f.className = "fog-bank";
+      f.style.top = `${rand(30, 82)}%`;
+      f.style.opacity = depth === 0.8 ? rand(0.7, 1) : rand(0.5, 0.8);
+      const duration = rand(80, 150) / depth;
+      f.style.animationDuration = `${duration}s`;
+      f.style.animationDelay = `${-rand(0, duration)}s`;   // already mid-drift
+      f.style.transform = `translate3d(${rand(-60, 160)}vw, 0, 0)`;
+      el.appendChild(f);
+    }
+  });
 
-  // mouse parallax on the cloud layers
+  // ============================================================ embers
+
+  const embersEl = document.getElementById("embers");
+  const EMBER_COLORS = ["#d8b96a", "#c9925a", "#e6d194", "#9c7a4a"];
+
+  function spawnEmber() {
+    const e = document.createElement("span");
+    e.className = "ember";
+    const size = rand(2, 4);
+    e.style.width = `${size}px`;
+    e.style.height = `${size}px`;
+    e.style.left = `${rand(5, 95)}%`;
+    e.style.setProperty("--ember", EMBER_COLORS[Math.floor(Math.random() * EMBER_COLORS.length)]);
+    e.style.setProperty("--drift", `${rand(-6, 8)}vw`);
+    const dur = rand(9, 18);
+    e.style.animationDuration = `${dur}s`;
+    embersEl.appendChild(e);
+    setTimeout(() => e.remove(), dur * 1000);
+  }
+  setInterval(spawnEmber, 700);
+  for (let i = 0; i < 8; i++) spawnEmber();
+
+  // ============================================================ parallax
+
+  const layers = [...document.querySelectorAll(".layer")];
   let px = 0, py = 0, tx = 0, ty = 0;
   addEventListener("mousemove", (e) => {
     tx = (e.clientX / innerWidth - 0.5) * 2;
     ty = (e.clientY / innerHeight - 0.5) * 2;
   });
   (function parallaxLoop() {
-    px += (tx - px) * 0.04;
-    py += (ty - py) * 0.04;
-    layers.forEach(([el, depth]) => {
-      el.style.translate = `${-px * 18 * depth}px ${-py * 10 * depth}px`;
+    px += (tx - px) * 0.035;
+    py += (ty - py) * 0.035;
+    layers.forEach((el) => {
+      const depth = parseFloat(el.dataset.depth || "0.5");
+      el.style.transform = `translate3d(${-px * 16 * depth}px, ${-py * 9 * depth}px, 0)`;
     });
     requestAnimationFrame(parallaxLoop);
   })();
@@ -112,7 +82,7 @@
   // ============================================================ gate
 
   const gate = document.getElementById("gate");
-  const STAGGER_MS = 500;   // fade gate, then let card/links animate
+  const STAGGER_MS = 500;
 
   function enter() {
     if (document.body.classList.contains("entered")) return;
@@ -120,13 +90,68 @@
     setTimeout(() => document.body.classList.add("entered"), STAGGER_MS);
     startTypewriter();
     loadViews();
-    initAudio();          // browsers require a gesture before audio — this is it
+    startMusic();          // the click is our "user gesture" for autoplay
     gate.removeEventListener("click", enter);
     removeEventListener("keydown", onKey);
   }
   const onKey = (e) => { if (e.key === "Enter" || e.key === " ") enter(); };
   gate.addEventListener("click", enter);
   addEventListener("keydown", onKey);
+
+  // ============================================================ music (YouTube: Golden Brown — The Stranglers)
+
+  let player = null;
+  let ytReady = false;
+  let wantMusic = true;
+  const VIDEO_ID = "EoKHu7YFWaU";
+
+  window.onYouTubeIframeAPIReady = function () {
+    player = new YT.Player("ytplayer", {
+      videoId: VIDEO_ID,
+      playerVars: {
+        autoplay: 0,
+        controls: 0,
+        disablekb: 1,
+        loop: 1,
+        playlist: VIDEO_ID,   // makes loop actually work
+        modestbranding: 1,
+      },
+      events: {
+        onReady: () => { ytReady = true; },
+        onStateChange: (ev) => {
+          if (ev.data === YT.PlayerState.ENDED) {
+            player.seekTo(0);
+            player.playVideo();
+          }
+        },
+      },
+    });
+  };
+
+  function startMusic() {
+    if (!ytReady) return setTimeout(startMusic, 300);
+    player.setVolume(45);
+    player.playVideo();
+    btnState(true);
+  }
+
+  document.getElementById("soundBtn").addEventListener("click", () => {
+    if (!player || !ytReady) return;
+    if (wantMusic) {
+      player.pauseVideo();
+    } else {
+      player.playVideo();
+    }
+    wantMusic = !wantMusic;
+    btnState(!wantMusic ? false : true);
+  });
+
+  function btnState(playing) {
+    const btn = document.getElementById("soundBtn");
+    btn.classList.toggle("playing", playing);
+    btn.querySelector(".icon-off").classList.toggle("hidden", playing);
+    btn.querySelector(".icon-on").classList.toggle("hidden", !playing);
+  }
 
   // ============================================================ card tilt + glare
 
@@ -142,19 +167,13 @@
     const dx = (e.clientX - cx) / (r.width / 2);
     const dy = (e.clientY - cy) / (r.height / 2);
 
-    const inside = Math.abs(dx) <= 1.6 && Math.abs(dy) <= 1.6;
-    if (!inside) {
+    if (Math.abs(dx) > 1.6 || Math.abs(dy) > 1.6) {
       card.style.transform = "";
       return;
     }
-    const tiltX = -dy * MAX_TILT;
-    const tiltY = dx * MAX_TILT;
-    card.style.transform = `rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`;
-
-    const gx = ((e.clientX - r.left) / r.width) * 100;
-    const gy = ((e.clientY - r.top) / r.height) * 100;
-    glare.style.setProperty("--gx", `${gx}%`);
-    glare.style.setProperty("--gy", `${gy}%`);
+    card.style.transform = `rotateX(${(-dy * MAX_TILT).toFixed(2)}deg) rotateY(${(dx * MAX_TILT).toFixed(2)}deg)`;
+    glare.style.setProperty("--gx", `${((e.clientX - r.left) / r.width) * 100}%`);
+    glare.style.setProperty("--gy", `${((e.clientY - r.top) / r.height) * 100}%`);
   });
 
   addEventListener("mouseleave", () => (card.style.transform = ""));
@@ -162,10 +181,10 @@
   // ============================================================ typewriter
 
   const PHRASES = [
-    "professional cloud watcher ☁",
-    "touching grass, digitally",
-    "somewhere between dreams and wifi",
-    "collecting soft moments ✦",
+    "keeper of the high watch",
+    "the mist remembers my name",
+    "sworn to the old ways ⚔",
+    "somewhere beyond the fog line",
   ];
 
   function startTypewriter() {
@@ -176,12 +195,12 @@
       const text = PHRASES[phrase];
       el.textContent = text.slice(0, i);
 
-      let delay = deleting ? 34 : 62;
-      if (!deleting && i === text.length) { delay = 2200; deleting = true; }
+      let delay = deleting ? 34 : 64;
+      if (!deleting && i === text.length) { delay = 2400; deleting = true; }
       else if (deleting && i === 0) {
         deleting = false;
         phrase = (phrase + 1) % PHRASES.length;
-        delay = 420;
+        delay = 450;
       } else {
         i += deleting ? -1 : 1;
       }
@@ -189,13 +208,12 @@
     })();
   }
 
-  // ============================================================ views (from the C++ server)
+  // ============================================================ views
 
   async function loadViews() {
     const el = document.getElementById("views");
     // Real cross-visitor counter if the optional local server is running;
-    // otherwise fall back to a per-browser counter (static hosting can't
-    // keep server-side state).
+    // otherwise a per-browser counter (static hosting keeps no state).
     try {
       const res = await fetch("/api/views");
       if (!res.ok) throw new Error();
@@ -211,21 +229,21 @@
     el.textContent = `✦ ${visits.toLocaleString()} visits (you)`;
   }
 
-  // ============================================================ cursor sparkles + ripples
+  // ============================================================ cursor sparks + ripples
 
   const trail = document.getElementById("trail");
-  const COLORS = ["#d8c2ff", "#ffc2dd", "#c2e3ff", "#fff3c4"];
+  const SPARKS = ["#d8b96a", "#e6d194", "#c8b47a", "#8fa3c8"];
   let lastSpark = 0;
 
   addEventListener("mousemove", (e) => {
     const now = performance.now();
-    if (now - lastSpark < 40) return;
+    if (now - lastSpark < 45) return;
     lastSpark = now;
     const s = document.createElement("span");
     s.className = "spark";
-    s.style.left = `${e.clientX - 4}px`;
-    s.style.top = `${e.clientY - 4}px`;
-    s.style.setProperty("--spark", COLORS[Math.floor(Math.random() * COLORS.length)]);
+    s.style.left = `${e.clientX - 3}px`;
+    s.style.top = `${e.clientY - 3}px`;
+    s.style.setProperty("--spark", SPARKS[Math.floor(Math.random() * SPARKS.length)]);
     trail.appendChild(s);
     setTimeout(() => s.remove(), 750);
   });
@@ -238,65 +256,4 @@
     trail.appendChild(r);
     setTimeout(() => r.remove(), 700);
   });
-
-  // ============================================================ ambient sound (generated, no files)
-
-  let audioCtx = null, padOn = false, nodes = [];
-
-  function initAudio() {
-    if (audioCtx) return;
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  }
-
-  document.getElementById("soundBtn").addEventListener("click", () => {
-    initAudio();
-    if (audioCtx.state === "suspended") audioCtx.resume();
-
-    if (padOn) {
-      nodes.forEach((n) => n.stop && n.stop());
-      nodes.forEach((n) => n.disconnect && n.disconnect());
-      nodes = [];
-      padOn = false;
-      btnState(false);
-      return;
-    }
-
-    // soft Cmaj9 pad: quiet detuned sines + slow breathing LFO
-    const master = audioCtx.createGain();
-    master.gain.value = 0;
-    master.connect(audioCtx.destination);
-    master.gain.linearRampToValueAtTime(0.045, audioCtx.currentTime + 3);
-
-    const lfo = audioCtx.createOscillator();
-    const lfoGain = audioCtx.createGain();
-    lfo.frequency.value = 0.07;
-    lfoGain.gain.value = 0.015;
-    lfo.connect(lfoGain).connect(master.gain);
-    lfo.start();
-
-    [261.63, 329.63, 392.0, 493.88].forEach((freq, idx) => {
-      [0, 3].forEach((detune) => {
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = freq;
-        osc.detune.value = detune;
-        g.gain.value = 0.25 / (idx + 1);
-        osc.connect(g).connect(master);
-        osc.start();
-        nodes.push(osc, g);
-      });
-    });
-
-    nodes.push(master, lfo, lfoGain);
-    padOn = true;
-    btnState(true);
-  });
-
-  function btnState(playing) {
-    const btn = document.getElementById("soundBtn");
-    btn.classList.toggle("playing", playing);
-    btn.querySelector(".icon-off").classList.toggle("hidden", playing);
-    btn.querySelector(".icon-on").classList.toggle("hidden", !playing);
-  }
 })();
